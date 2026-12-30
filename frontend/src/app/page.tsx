@@ -17,7 +17,7 @@ export default function Home() {
       <div className="bg-waiting lg:bg-linear-to-b lg:from-waiting lg:from-[calc(100%-6rem)] lg:to-white lg:to-[calc(100%-6rem)]">
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <Logo />
-          <Link href="/login" className="link py-2 font-semibold">
+          <Link href="/login" className="link inline-flex min-h-11 items-center font-semibold">
             Log in
           </Link>
         </header>
@@ -61,9 +61,9 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 py-4 sm:px-8">
           <p className="text-quiet">Built by Fenet Damena</p>
-          <a href="https://github.com/Fenet-damena/devorbit" className="link">
+          <a href="https://github.com/Fenet-damena/devorbit" className="link inline-flex min-h-11 items-center">
             Source code on GitHub
           </a>
         </div>

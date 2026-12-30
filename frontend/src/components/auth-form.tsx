@@ -8,7 +8,8 @@ import { ApiError, post } from "@/lib/api";
 
 type Field = { name: string; label: string; type: string; autoComplete: string; hint?: string };
 
-const EMAIL: Field = { name: "email", label: "Email", type: "email", autoComplete: "email" };
+// "username" tells password managers that this is the account name.
+const EMAIL: Field = { name: "email", label: "Email", type: "email", autoComplete: "username" };
 
 const FORMS = {
   login: {
@@ -52,22 +53,30 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
 
   // Take people straight to the field they need to fix.
   useEffect(() => {
-    if (error) formRef.current?.querySelector<HTMLInputElement>("[aria-invalid]")?.focus();
+    if (!error) return;
+    const form = formRef.current;
+    const field = form?.querySelector("[aria-invalid]") ?? form?.elements.namedItem("password");
+    (field as HTMLInputElement | null)?.focus();
   }, [error]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const element = event.currentTarget;
+    const data = Object.fromEntries(new FormData(element));
     setSending(true);
+    // Hidden again, so the browser doesn't save it as ordinary text.
+    setShowPassword(false);
     setError(null);
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
     try {
-      await post(`auth/${mode}`, Object.fromEntries(new FormData(event.currentTarget)));
+      await post(`auth/${mode}`, data);
       // A full page load, so nothing from an earlier session stays in memory.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/dashboard");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError("Something went wrong."));
       setSending(false);
+      if (mode === "login") (element.elements.namedItem("password") as HTMLInputElement).value = "";
     } finally {
       clearTimeout(timer);
       setSlow(false);
@@ -78,14 +87,14 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
 
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[2fr_3fr] lg:grid-rows-1">
-      <div className="flex flex-col justify-between bg-waiting px-5 py-5 sm:px-8 lg:p-12">
+      <header className="flex flex-col justify-between bg-waiting px-5 py-3 sm:px-8 lg:p-12">
         <div>
           <Logo />
         </div>
         <p className="hidden max-w-sm text-4xl leading-[1.08] font-extrabold tracking-tight text-balance lg:block">
           {form.aside}
         </p>
-      </div>
+      </header>
 
       <main className="px-5 py-10 sm:px-8 lg:flex lg:flex-col lg:justify-center lg:px-20">
         <div className="w-full max-w-md">
@@ -97,7 +106,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
               const isPassword = field.type === "password";
               return (
                 <div key={field.name}>
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex items-end justify-between">
                     <label htmlFor={field.name} className="font-semibold">
                       {field.label}
                     </label>
@@ -106,7 +115,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
                         type="button"
                         aria-pressed={showPassword}
                         onClick={() => setShowPassword(!showPassword)}
-                        className="link py-1"
+                        className="link -mr-3 -mb-1 min-h-11 px-3"
                       >
                         {showPassword ? "Hide" : "Show"}
                         <span className="sr-only"> password</span>
@@ -118,6 +127,8 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
                     name={field.name}
                     type={isPassword && showPassword ? "text" : field.type}
                     autoComplete={field.autoComplete}
+                    autoCapitalize={field.type === "text" ? undefined : "none"}
+                    spellCheck={false}
                     required={field.name !== "full_name"}
                     aria-invalid={problems ? true : undefined}
                     aria-describedby={problems || field.hint ? noteId : undefined}

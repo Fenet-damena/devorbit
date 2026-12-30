@@ -27,7 +27,7 @@ export function LogoutButton() {
       <button
         onClick={logout}
         disabled={state === "sending"}
-        className="link py-2 font-semibold disabled:opacity-65"
+        className="link min-h-11 font-semibold disabled:opacity-65"
       >
         {state === "sending" ? "Logging out…" : "Log out"}
       </button>

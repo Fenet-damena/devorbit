@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { ExampleReview } from "@/components/example-review";
+import { Logo } from "@/components/logo";
 import { LogoutButton } from "@/components/logout-button";
 import { getUser } from "@/lib/session";
 
@@ -11,23 +13,31 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <p className="font-semibold">DevOrbit AI</p>
-        <LogoutButton />
+    <>
+      <header className="border-b-2 border-ink">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
+          <Logo href="/dashboard" />
+          <div className="flex min-w-0 items-center gap-6">
+            <span className="hidden truncate text-quiet sm:block">{user.email}</span>
+            <LogoutButton />
+          </div>
+        </div>
       </header>
-      <section className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Welcome{user.full_name && `, ${user.full_name}`}
-        </h1>
-        <p className="opacity-80">You&apos;re logged in as {user.email}.</p>
-      </section>
-      <section className="rounded-md border border-current/20 p-6">
-        <h2 className="font-medium">No repositories yet</h2>
-        <p className="mt-1 text-sm opacity-80">
-          Connecting a repository isn&apos;t available yet. Code search is being built first.
-        </p>
-      </section>
-    </main>
+      <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16 lg:py-16">
+        <div>
+          <h1 className="text-4xl font-extrabold tracking-tight wrap-anywhere sm:text-5xl">
+            {user.full_name ? `Hello, ${user.full_name}` : "Hello"}
+          </h1>
+          <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
+            Your repositories and fixes will appear here. You can&apos;t connect a repository yet,
+            because code search is being built first.
+          </p>
+          <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">
+            Until then, use the example to see how you&apos;ll review a fix.
+          </p>
+        </div>
+        <ExampleReview />
+      </main>
+    </>
   );
 }

@@ -21,15 +21,15 @@ export function LogoutButton() {
 
   return (
     <div className="flex items-center gap-3">
-      <p role="alert" className="text-sm text-red-700 empty:hidden dark:text-red-400">
+      <p role="alert" className="font-semibold text-fail empty:hidden">
         {state === "failed" && "You're still logged in. Please try again."}
       </p>
       <button
         onClick={logout}
         disabled={state === "sending"}
-        className="rounded-md border border-current/30 px-3 py-1.5 text-sm disabled:opacity-60"
+        className="link py-2 font-semibold disabled:opacity-65"
       >
-        Log out
+        {state === "sending" ? "Logging out…" : "Log out"}
       </button>
     </div>
   );

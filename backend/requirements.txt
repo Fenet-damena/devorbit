@@ -17,6 +17,8 @@ psycopg==3.3.11
     # via -r requirements.in
 psycopg-binary==3.3.11 ; implementation_name != 'pypy'
     # via psycopg
+redis==8.2.1
+    # via -r requirements.in
 sqlparse==0.6.1
     # via django
 tzdata==2026.6 ; sys_platform == 'win32'

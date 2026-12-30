@@ -6,7 +6,7 @@
 
 DevOrbit AI is being built to find the relevant code in a repository, write a patch, run the tests in an isolated sandbox, and explain what it did. A person approves every change before anything reaches GitHub.
 
-> **Early development.** The foundation works. Accounts and AI features are not built yet.
+> **Early development.** You can create an account and log in. AI features are not built yet.
 
 ## How it will work
 
@@ -26,7 +26,7 @@ flowchart LR
 ## Progress
 
 - [x] Foundation: website, API, AI service, database, automated checks
-- [ ] Accounts: register, log in, log out
+- [x] Accounts: register, log in, log out
 - [ ] Code search for Python repositories
 - [ ] GitHub connection
 - [ ] AI agents that investigate and plan
@@ -40,7 +40,7 @@ flowchart LR
 | Part | Technology |
 |---|---|
 | Website (`frontend/`) | Next.js, TypeScript, Tailwind CSS |
-| Main API (`backend/`) | Django, Django REST Framework, PostgreSQL |
+| Main API (`backend/`) | Django, Django REST Framework, PostgreSQL, Redis |
 | AI service (`ai-service/`) | FastAPI |
 
 ## Run it on your computer
@@ -75,6 +75,8 @@ DevOrbit will run code from repositories it doesn't control, so security shapes 
 **In place now**
 
 - Passwords are stored as hashes, never as plain text.
+- Login and registration attempts are limited.
+- Requests that change data are checked to stop other websites forging them.
 - API endpoints require login unless they are deliberately made public.
 - Secrets stay in `.env`, which Git ignores.
 - Every push is checked for known vulnerabilities in dependencies.

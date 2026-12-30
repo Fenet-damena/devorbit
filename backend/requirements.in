@@ -3,3 +3,4 @@ djangorestframework
 psycopg[binary]
 dj-database-url
 gunicorn
+redis

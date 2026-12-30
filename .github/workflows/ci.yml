@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -25,6 +24,7 @@ jobs:
     env:
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret
       DATABASE_URL: postgresql://devorbit:ci-only@localhost:5432/devorbit
+      REDIS_URL: redis://unused # Tests use an in-memory cache.
     defaults:
       run:
         working-directory: backend
@@ -82,6 +82,7 @@ jobs:
     env:
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret
       POSTGRES_PASSWORD: ci-only
+      DJANGO_DEBUG: "true"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -92,5 +93,7 @@ jobs:
           for url in http://localhost:8000/api/v1/health http://localhost:8001/health http://localhost:3000; do
             curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors "$url" > /dev/null
           done
+      - name: Register, log in and log out through the website
+        run: python3 scripts/check_accounts.py http://localhost:3000
       - if: failure()
         run: docker compose logs

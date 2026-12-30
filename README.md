@@ -1,38 +1,98 @@
 # DevOrbit AI
 
-DevOrbit AI is a platform that helps developers fix issues in Python repositories. It will find the relevant code, write a patch, run the tests, and wait for a person to approve the result.
+[![CI](https://github.com/Fenet-damena/devorbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Fenet-damena/devorbit/actions/workflows/ci.yml)
 
-**Status:** early development. The foundation is in place; accounts and AI features are not built yet.
+**Describe a bug in a Python project. Get back a tested fix to review.**
 
-## Structure
+DevOrbit AI is being built to find the relevant code in a repository, write a patch, run the tests in an isolated sandbox, and explain what it did. A person approves every change before anything reaches GitHub.
 
-| Folder | What it is |
+> **Early development.** The foundation works. Accounts and AI features are not built yet.
+
+## How it will work
+
+```mermaid
+flowchart LR
+    A[Describe the issue] --> B[Find the relevant code]
+    B --> C[Plan the fix]
+    C --> D[Write a patch]
+    D --> E[Run tests in a sandbox]
+    E -->|Tests fail, limited retries| D
+    E -->|Tests pass| F[AI review]
+    F --> G{You decide}
+    G -->|Approve| H[Open a pull request]
+    G -->|Reject| I[Nothing changes]
+```
+
+## Progress
+
+- [x] Foundation: website, API, AI service, database, automated checks
+- [ ] Accounts: register, log in, log out
+- [ ] Code search for Python repositories
+- [ ] GitHub connection
+- [ ] AI agents that investigate and plan
+- [ ] Sandbox for running tests safely
+- [ ] AI agents that write, test and review patches
+- [ ] Review screen: approve or reject
+- [ ] Benchmarks and pull requests
+
+## Built with
+
+| Part | Technology |
 |---|---|
-| `frontend/` | Website (Next.js, TypeScript, Tailwind CSS) |
-| `backend/` | Main API, accounts and database (Django, PostgreSQL) |
-| `ai-service/` | AI service (FastAPI) |
-| `docs/` | [Product requirements](docs/PRD.md) and [decisions](docs/DECISIONS.md) |
+| Website (`frontend/`) | Next.js, TypeScript, Tailwind CSS |
+| Main API (`backend/`) | Django, Django REST Framework, PostgreSQL |
+| AI service (`ai-service/`) | FastAPI |
 
-## Run it
+## Run it on your computer
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+You need [Git](https://git-scm.com/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
-1. Copy `.env.example` to `.env`.
-2. In `.env`, set `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Use only letters, numbers, `-` and `_` in the password.
-3. Start everything:
+1. Get the code:
+
+   ```bash
+   git clone https://github.com/Fenet-damena/devorbit
+   cd devorbit
+   ```
+
+2. Copy `.env.example` to a new file named `.env`.
+3. In `.env`, set `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD` to long random values. Use only letters, numbers, `-` and `_`.
+4. Start it:
 
    ```bash
    docker compose up --build
    ```
 
-Then open:
+5. Open http://localhost:3000.
 
-- Website: http://localhost:3000
-- API health: http://localhost:8000/api/v1/health
-- AI service health: http://localhost:8001/health
+The API health check is at http://localhost:8000/api/v1/health, and the AI service's is at http://localhost:8001/health.
 
-## Test it
+This setup is for local development only, not for a public server.
 
-GitHub Actions runs every check on each push to `main` and on pull requests. The commands are in [ci.yml](.github/workflows/ci.yml).
+## Security
 
-Never commit `.env`. It holds your secrets.
+DevOrbit will run code from repositories it doesn't control, so security shapes the design.
+
+**In place now**
+
+- Passwords are stored as hashes, never as plain text.
+- API endpoints require login unless they are deliberately made public.
+- Secrets stay in `.env`, which Git ignores.
+- Every push is checked for known vulnerabilities in dependencies.
+- Local services accept connections only from your own computer.
+
+**Required before the AI features launch**
+
+- Untrusted code runs only in an isolated sandbox, with no secrets, no network during tests, and strict limits.
+- Repository contents are treated as data, never as instructions to the AI.
+- Nothing is sent to GitHub without a person's approval.
+
+Found a security problem? Please follow the [security policy](SECURITY.md) and don't post the details publicly.
+
+## Documentation
+
+- [Product requirements](docs/PRD.md)
+- [Technical decisions](docs/DECISIONS.md)
+
+## Author
+
+Built by [Fenet Damena](https://github.com/Fenet-damena).

@@ -1,15 +1,5 @@
-# Free demo on Render: website, API, PostgreSQL and a Redis-compatible store.
+# Free demo on Render: website, API and a Redis-compatible store. The database is on Neon.
 # The AI service is left out until it does something.
-# The first database. It expires after 30 days, so the API now uses Neon instead.
-databases:
-  - name: devorbit-db
-    plan: free
-    region: frankfurt
-    postgresMajorVersion: "16"
-    databaseName: devorbit
-    user: devorbit
-    ipAllowList: [] # Only our own services can connect.
-
 services:
   - type: keyvalue
     name: devorbit-redis
@@ -25,7 +15,7 @@ services:
     region: frankfurt
     rootDir: backend
     dockerCommand: sh start.sh
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/health/live # Doesn't wake the database.
     autoDeployTrigger: checksPass
     envVars:
       - key: PORT

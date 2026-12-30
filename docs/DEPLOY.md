@@ -1,6 +1,6 @@
 # Deploy a free demo on Render
 
-[render.yaml](../render.yaml) creates the website, the API and a Redis-compatible store. The database is on [Neon](https://neon.com). The file also still creates the first Render database, which is no longer used.
+[render.yaml](../render.yaml) creates the website, the API and a Redis-compatible store. The database is on [Neon](https://neon.com).
 
 Create a free Neon project in AWS Europe (Frankfurt) first, and keep its connection string ready.
 

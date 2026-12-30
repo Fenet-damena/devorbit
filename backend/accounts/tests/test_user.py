@@ -33,6 +33,5 @@ def test_email_is_required():
         User.objects.create_user("", "a-long-test-phrase")
 
 
-def test_admin_user_pages_load(admin_client):
-    assert admin_client.get("/admin/accounts/user/").status_code == 200
-    assert admin_client.get("/admin/accounts/user/add/").status_code == 200
+def test_admin_is_not_available_in_production(admin_client):
+    assert admin_client.get("/admin/").status_code == 404

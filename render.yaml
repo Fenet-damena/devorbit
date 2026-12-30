@@ -1,0 +1,66 @@
+# Free demo on Render: website, API, PostgreSQL and a Redis-compatible store.
+# The AI service is left out until it does something.
+databases:
+  - name: devorbit-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: devorbit
+    user: devorbit
+    ipAllowList: [] # Only our own services can connect.
+
+services:
+  - type: keyvalue
+    name: devorbit-redis
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # Only our own services can connect.
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: devorbit-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerCommand: sh start.sh
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devorbit-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: devorbit-redis
+          property: connectionString
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        fromService:
+          type: web
+          name: devorbit-web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: devorbit-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: devorbit-api
+          envVarKey: RENDER_EXTERNAL_URL

@@ -6,6 +6,8 @@ const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // A free API that has gone to sleep can take about a minute to answer.
+  experimental: { proxyTimeout: 120_000 },
   turbopack: {
     rules: {
       "*.css": {
@@ -23,6 +25,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
         ],

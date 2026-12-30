@@ -23,6 +23,8 @@ def env_list(name: str, default: str = "") -> list[str]:
 SECRET_KEY = required_env("DJANGO_SECRET_KEY")
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# Render sets this to the service's own address.
+ALLOWED_HOSTS += env_list("RENDER_EXTERNAL_HOSTNAME")
 # The website's address. Browsers may only change data from here.
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:3000")
 
@@ -67,7 +69,11 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {"default": dj_database_url.parse(required_env("DATABASE_URL"), conn_max_age=60)}
+DATABASES = {
+    "default": dj_database_url.parse(
+        required_env("DATABASE_URL"), conn_max_age=60, conn_health_checks=True
+    )
+}
 
 # Shared by every server process, so login limits can't be avoided by hitting another one.
 CACHES = {

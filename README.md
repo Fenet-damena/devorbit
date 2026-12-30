@@ -66,7 +66,7 @@ You need [Git](https://git-scm.com/) and [Docker Desktop](https://www.docker.com
 
 The API health check is at http://localhost:8000/api/v1/health, and the AI service's is at http://localhost:8001/health.
 
-This setup is for local development only, not for a public server.
+This setup is for local development only. To put a demo online, see [Deploy](docs/DEPLOY.md).
 
 ## Security
 

@@ -1,0 +1,18 @@
+[
+  {"question": "Browser blocks requests from another website even though the origin is allowed", "files": ["middleware/cors.py"]},
+  {"question": "Large responses are not compressed", "files": ["middleware/gzip.py"]},
+  {"question": "User is logged out because the session cookie is not saved", "files": ["middleware/sessions.py"]},
+  {"question": "Uploading a file in a form fails with too many fields", "files": ["formparsers.py"]},
+  {"question": "Downloading a file with a range header returns the wrong part", "files": ["responses.py"]},
+  {"question": "Static page is served again even when it has not changed", "files": ["staticfiles.py"]},
+  {"question": "Requests with a wrong host header are not rejected", "files": ["middleware/trustedhost.py"]},
+  {"question": "http pages do not redirect to https", "files": ["middleware/httpsredirect.py"]},
+  {"question": "Url with a trailing slash gives 404 instead of redirecting", "files": ["routing.py"]},
+  {"question": "Template page cannot build links with url_for", "files": ["templating.py"]},
+  {"question": "Task that runs after the response is sent is skipped", "files": ["background.py"]},
+  {"question": "WebSocket close code is ignored when the client disconnects", "files": ["websockets.py"]},
+  {"question": "Environment file values are not converted to true or false", "files": ["config.py"]},
+  {"question": "Debug page does not show the traceback when the server crashes", "files": ["middleware/errors.py"]},
+  {"question": "Path parameter with a uuid is not matched", "files": ["convertors.py"]},
+  {"question": "Request body bigger than the limit is accepted", "files": ["middleware/body_limit.py"]}
+]

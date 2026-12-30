@@ -1,0 +1,37 @@
+"""Step 4: measure how often search finds the right file."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+from .index import CodeIndex
+
+
+@dataclass(frozen=True)
+class Score:
+    first: float  # Share of questions where the right file came first.
+    top_five: float  # Share where it was among the first five files.
+    average_rank: float  # Mean reciprocal rank: 1.0 if always first, 0.5 if always second.
+    missed: tuple[str, ...]  # Questions without a right file in the first five.
+
+
+def rank_files(index: CodeIndex, question: str) -> list[str]:
+    results = index.search(question, limit=len(index.chunks))
+    return list(dict.fromkeys(result.chunk.path for result in results))
+
+
+def measure(questions: Sequence[dict], rank: Callable[[str], list[str]]) -> Score:
+    ranks = []
+    for item in questions:
+        files = rank(item["question"])
+        ranks.append(min((files.index(f) + 1 for f in item["files"] if f in files), default=0))
+    total = len(questions)
+    return Score(
+        first=sum(rank == 1 for rank in ranks) / total,
+        top_five=sum(1 <= rank <= 5 for rank in ranks) / total,
+        average_rank=sum(1 / rank for rank in ranks if rank) / total,
+        missed=tuple(
+            item["question"]
+            for item, rank in zip(questions, ranks, strict=True)
+            if not 1 <= rank <= 5
+        ),
+    )

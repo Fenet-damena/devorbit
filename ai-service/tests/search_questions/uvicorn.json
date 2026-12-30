@@ -1,0 +1,14 @@
+[
+  {"question": "Server does not restart when I change a file", "files": ["supervisors/basereload.py", "supervisors/statreload.py", "supervisors/watchfilesreload.py"]},
+  {"question": "Client address is wrong behind a proxy", "files": ["middleware/proxy_headers.py"]},
+  {"question": "Server does not stop cleanly when I press control c", "files": ["server.py"]},
+  {"question": "Startup event fails and the app still starts", "files": ["lifespan/on.py"]},
+  {"question": "Access log shows no colors in the terminal", "files": ["logging.py"]},
+  {"question": "Cannot import the app from the module name", "files": ["importer.py"]},
+  {"question": "Only one worker process starts instead of four", "files": ["supervisors/multiprocess.py"]},
+  {"question": "Command line option for the port is ignored", "files": ["main.py", "config.py"]},
+  {"question": "Old style wsgi app sends an empty body", "files": ["middleware/wsgi.py"]},
+  {"question": "Messages sent to the app are not printed for debugging", "files": ["middleware/message_logger.py"]},
+  {"question": "Reading is not paused when too much data arrives", "files": ["protocols/http/flow_control.py"]},
+  {"question": "Ssl certificate file is not loaded", "files": ["config.py"]}
+]

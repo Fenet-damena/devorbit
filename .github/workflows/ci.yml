@@ -94,6 +94,9 @@ jobs:
             curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors "$url" > /dev/null
           done
       - name: Register, log in and log out through the website
-        run: python3 scripts/check_accounts.py http://localhost:3000
+        run: |
+          for attempt in 1 2 3 4 5; do
+            python3 scripts/check_accounts.py http://localhost:3000
+          done
       - if: failure()
         run: docker compose logs

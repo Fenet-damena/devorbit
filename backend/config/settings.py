@@ -71,7 +71,11 @@ TEMPLATES = [
 
 DATABASES = {
     "default": dj_database_url.parse(
-        required_env("DATABASE_URL"), conn_max_age=60, conn_health_checks=True
+        required_env("DATABASE_URL"),
+        conn_max_age=60,
+        conn_health_checks=True,
+        # Hosted databases often share connections, which doesn't work with these.
+        disable_server_side_cursors=True,
     )
 }
 

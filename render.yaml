@@ -1,5 +1,6 @@
 # Free demo on Render: website, API, PostgreSQL and a Redis-compatible store.
 # The AI service is left out until it does something.
+# The first database. It expires after 30 days, so the API now uses Neon instead.
 databases:
   - name: devorbit-db
     plan: free
@@ -34,9 +35,7 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: devorbit-db
-          property: connectionString
+        sync: false # Set in Render's dashboard, so the password never reaches GitHub.
       - key: REDIS_URL
         fromService:
           type: keyvalue

@@ -19,3 +19,8 @@ def test_health_hides_database_error_details(client):
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "database_unavailable"
     assert "secret-host" not in response.content.decode()
+
+
+def test_live_does_not_use_the_database(client):
+    with patch("core.views.connection.cursor", side_effect=AssertionError("used the database")):
+        assert client.get("/api/v1/health/live").status_code == 200

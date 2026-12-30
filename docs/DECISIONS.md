@@ -13,6 +13,7 @@ Where this file and the PRD differ, this file wins.
 | GitHub access | Use a GitHub App, so users choose which repositories to share. |
 | Pull requests | Build them last, after approval works. |
 | Evaluation | Each benchmark task lists the correct files. Start with 10 tasks, then grow to 50. |
+| Database hosting | Neon, because Render's free database expires after 30 days. |
 | Accounts | Users log in by email, stored in lowercase. |
 | Code splitting | Python's own parser splits code by function and class, so nothing is cut in half. |
 | Search by words | BM25, written in plain Python. A word in a name counts four times as much as in the body. |

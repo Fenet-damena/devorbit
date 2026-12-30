@@ -29,3 +29,11 @@ def health(request):
             status=503,
         )
     return Response({"success": True, "data": {"status": "ok"}})
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def live(request):
+    """Report that the API is running. Leaves the database alone, so it is free to sleep."""
+    return Response({"success": True, "data": {"status": "ok"}})

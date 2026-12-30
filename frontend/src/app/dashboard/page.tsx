@@ -23,7 +23,7 @@ export default async function DashboardPage() {
           </div>
         </div>
       </header>
-      <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16 lg:py-16">
+      <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16 lg:py-16">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight wrap-anywhere sm:text-5xl">
             {user.full_name ? `Hello, ${user.full_name}` : "Hello"}

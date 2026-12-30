@@ -14,14 +14,14 @@ const PROGRESS = [
 export default function Home() {
   return (
     <>
-      <div className="bg-waiting lg:bg-linear-to-b lg:from-waiting lg:from-[calc(100%-6rem)] lg:to-white lg:to-[calc(100%-6rem)]">
+      <div className="bg-waiting">
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <Logo />
           <Link href="/login" className="link inline-flex min-h-11 items-center font-semibold">
             Log in
           </Link>
         </header>
-        <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pt-8 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16 lg:pt-14 lg:pb-16">
+        <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 items-start pt-8 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16 lg:pt-14 lg:pb-16">
           <div>
             <h1 className="text-[clamp(2.75rem,7vw,5rem)] leading-[0.98] font-extrabold tracking-[-0.035em]">
               Nothing merges until you say so

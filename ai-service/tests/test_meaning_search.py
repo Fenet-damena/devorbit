@@ -45,12 +45,41 @@ def test_meaning_finds_what_words_cannot():
     assert HybridIndex(words, meaning).search("compress")[0].chunk.name == "shrink"
 
 
-def test_both_together_prefer_what_both_agree_on():
+@pytest.mark.parametrize(
+    "question",
+    ["why does send_mail fail", "send_mail() is slow", "SEND_MAIL"],
+)
+def test_code_named_in_the_question_comes_first(question):
+    class Wrong(FakeEmbedder):
+        def embed_question(self, question):
+            return [1, 0, 0]  # Always points at shrink.
+
+    words, _ = indexes()
+    embedder = Wrong()
+    meaning = MeaningIndex(words, embedder, embedder.embed_chunks(words.chunks))
+
+    names = [result.chunk.name for result in HybridIndex(words, meaning).search(question)]
+    assert names == ["send_mail", "shrink", "greet"]
+
+
+def test_ordinary_words_do_not_count_as_names():
     words, meaning = indexes()
 
-    best = HybridIndex(words, meaning).search("greet")[0]
-    assert best.chunk.name == "greet"
-    assert best.matched == ("greet",)
+    # "greet" is an everyday word here, so meaning decides.
+    result = HybridIndex(words, meaning).search("please greet and compress")
+    assert result == meaning.search("please greet and compress")
+
+
+def test_words_take_over_when_the_ai_service_is_down():
+    class Down(FakeEmbedder):
+        def embed_question(self, question):
+            raise EmbeddingError("no answer")
+
+    words, _ = indexes()
+    embedder = Down()
+    meaning = MeaningIndex(words, embedder, embedder.embed_chunks(words.chunks))
+
+    assert HybridIndex(words, meaning).search("send mail")[0].chunk.name == "send_mail"
 
 
 def test_every_chunk_needs_a_vector():

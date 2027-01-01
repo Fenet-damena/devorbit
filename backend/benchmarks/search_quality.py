@@ -1,6 +1,6 @@
 """Compare search by words, by meaning, and both together. Needs GEMINI_API_KEY.
 
-Run from the ai-service folder: python -m benchmarks.search_quality
+Run from the backend folder: python -m benchmarks.search_quality
 Only sends the public code of Starlette and Uvicorn.
 """
 
@@ -10,11 +10,11 @@ import os
 import sys
 from pathlib import Path
 
-from app.code_search import CodeIndex, GeminiEmbedder, HybridIndex, MeaningIndex
-from app.code_search.embeddings import EmbeddingError, QuotaReached
-from app.code_search.measure import Search, measure, rank_files
+from code_search import CodeIndex, GeminiEmbedder, HybridIndex, MeaningIndex
+from code_search.embeddings import EmbeddingError, QuotaReached
+from code_search.measure import Search, measure, rank_files
 
-QUESTIONS = Path("tests/search_questions")
+QUESTIONS = Path("code_search/tests/questions")
 SAVED = Path(".cache/embeddings.json")
 SETS = {
     "": "Uses words from the code",

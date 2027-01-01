@@ -98,5 +98,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             python3 scripts/check_accounts.py http://localhost:3000
           done
+      - name: Add and search a real project through the website
+        run: python3 scripts/check_accounts.py http://localhost:3000 pallets/itsdangerous
       - if: failure()
         run: docker compose logs

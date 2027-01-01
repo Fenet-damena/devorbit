@@ -5,8 +5,8 @@ import { Logo } from "@/components/logo";
 
 const PROGRESS = [
   { name: "Accounts", state: "Ready to use" },
-  { name: "Search your Python code", state: "Next" },
-  { name: "Connect GitHub", state: "Planned" },
+  { name: "Search a public GitHub project", state: "Ready to use" },
+  { name: "Explain the cause of a bug", state: "Next" },
   { name: "Write and test fixes", state: "Planned" },
   { name: "Approve or reject", state: "Planned" },
 ];
@@ -50,10 +50,10 @@ export default function Home() {
             </p>
           </div>
           <ol className="border-t-2 border-ink">
-            {PROGRESS.map((step, index) => (
+            {PROGRESS.map((step) => (
               <li key={step.name} className="flex justify-between gap-6 border-b border-line py-3.5 text-lg">
                 <span className="font-semibold">{step.name}</span>
-                <span className={index === 0 ? "font-semibold text-pass" : "text-quiet"}>{step.state}</span>
+                <span className={step.state === "Ready to use" ? "font-semibold text-pass" : "text-quiet"}>{step.state}</span>
               </li>
             ))}
           </ol>

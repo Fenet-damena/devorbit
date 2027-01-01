@@ -6,7 +6,7 @@
 
 DevOrbit AI is being built to find the relevant code in a repository, write a patch, run the tests in an isolated sandbox, and explain what it did. A person approves every change before anything reaches GitHub.
 
-> **Early development.** You can create an account and log in. AI features are not built yet.
+> **Early development.** You can create an account, add a public GitHub project and search its code. The AI that writes fixes is not built yet.
 
 ## How it will work
 
@@ -27,8 +27,10 @@ flowchart LR
 
 - [x] Foundation: website, API, AI service, database, automated checks
 - [x] Accounts: register, log in, log out
-- [x] Code search for Python repositories, by words and by meaning (not on the website yet)
-- [ ] GitHub connection
+- [x] Code search for Python projects, by words and by meaning
+- [x] Add a public GitHub project and search it by words
+- [ ] Search by meaning on the website
+- [ ] Private GitHub projects
 - [ ] AI agents that investigate and plan
 - [ ] Sandbox for running tests safely
 - [ ] AI agents that write, test and review patches
@@ -40,7 +42,7 @@ flowchart LR
 | Part | Technology |
 |---|---|
 | Website (`frontend/`) | Next.js, TypeScript, Tailwind CSS |
-| Main API (`backend/`) | Django, Django REST Framework, PostgreSQL, Redis |
+| Main API and code search (`backend/`) | Django, Django REST Framework, PostgreSQL, Redis |
 | AI service (`ai-service/`) | FastAPI |
 
 ## Run it on your computer
@@ -70,10 +72,10 @@ This setup is for local development only. To put a demo online, see [Deploy](doc
 
 ## Try code search
 
-This searches by words. It reads Python code without running it, and needs no AI. You need Python 3.13. From the `ai-service` folder:
+This searches by words. It reads Python code without running it, and needs no AI. You need Python 3.13. From the `backend` folder:
 
 ```bash
-python -m app.code_search ../backend "too many login attempts"
+python -m code_search . "too many login attempts"
 ```
 
 ## Security
@@ -88,6 +90,8 @@ DevOrbit will run code from repositories it doesn't control, so security shapes 
 - API endpoints require login unless they are deliberately made public.
 - Secrets stay in `.env`, which Git ignores.
 - Every push is checked for known vulnerabilities in dependencies.
+- Code from GitHub is never run. It is read in a separate process with limits on memory and time, and without any secrets.
+- Each person can only reach their own projects.
 - Local services accept connections only from your own computer.
 
 **Required before the AI features launch**

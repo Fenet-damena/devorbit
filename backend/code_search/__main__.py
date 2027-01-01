@@ -1,4 +1,4 @@
-"""Try it: python -m app.code_search FOLDER "your question" """
+"""Try it: python -m code_search FOLDER "your question" """
 
 import argparse
 
@@ -6,7 +6,7 @@ from .index import CodeIndex
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="python -m app.code_search", description="Search code")
+    parser = argparse.ArgumentParser(prog="python -m code_search", description="Search code")
     parser.add_argument("folder")
     parser.add_argument("question")
     parser.add_argument("--limit", type=int, default=5)

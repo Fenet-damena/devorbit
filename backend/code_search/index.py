@@ -11,12 +11,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .chunks import CannotParse, Chunk, split_file
-from .files import read_repository
+from .files import Repository, read_repository
 from .words import words
 
 # How quickly repeating a word stops helping, and how much long chunks are held back.
 REPEAT_LIMIT = 1.2
 LENGTH_EFFECT = 0.75
+# Tests repeat the words of the code they check, so they would often come before it. Measured on two
+# full projects: without this, the right file came first 7 times in 28. With it, 18 times.
+TEST_SCORE = 0.3
 # A word in a name says more about the code than the same word in its body.
 WEIGHTS = {"name": 4, "path": 2, "docstring": 2, "text": 1}
 
@@ -26,6 +29,16 @@ class Result:
     chunk: Chunk
     score: float
     matched: tuple[str, ...]  # The words that caused the match, to show people why.
+
+
+def split_repository(repository: Repository) -> list[Chunk]:
+    chunks: list[Chunk] = []
+    for file in repository.files:
+        try:
+            chunks.extend(split_file(file))
+        except CannotParse:
+            repository.skipped[file.path] = "not valid Python"
+    return chunks
 
 
 class CodeIndex:
@@ -44,18 +57,13 @@ class CodeIndex:
     @classmethod
     def from_folder(cls, root: str | Path) -> "CodeIndex":
         repository = read_repository(root)
-        chunks: list[Chunk] = []
-        for file in repository.files:
-            try:
-                chunks.extend(split_file(file))
-            except CannotParse:
-                repository.skipped[file.path] = "not valid Python"
-        return cls(chunks, repository.skipped)
+        return cls(split_repository(repository), repository.skipped)
 
     def search(self, question: str, limit: int = 10) -> list[Result]:
         scores: dict[int, float] = defaultdict(float)
         matched: dict[int, list[str]] = defaultdict(list)
-        for word in dict.fromkeys(words(question)):
+        asked = dict.fromkeys(words(question))
+        for word in asked:
             found_in = self._found_in.get(word)
             if not found_in:
                 continue
@@ -66,6 +74,10 @@ class CodeIndex:
                 brake = REPEAT_LIMIT * (1 - LENGTH_EFFECT + LENGTH_EFFECT * length)
                 scores[position] += rarity * count * (REPEAT_LIMIT + 1) / (count + brake)
                 matched[position].append(word)
+        if "test" not in asked:
+            for position in scores:
+                if self.chunks[position].is_test:
+                    scores[position] *= TEST_SCORE
         best = sorted(scores, key=lambda position: (-scores[position], position))[:limit]
         return [Result(self.chunks[p], scores[p], tuple(matched[p])) for p in best]
 

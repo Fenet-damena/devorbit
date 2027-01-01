@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from app.code_search import (
+from code_search import (
     CodeIndex,
     GeminiEmbedder,
     HybridIndex,
@@ -12,7 +12,7 @@ from app.code_search import (
     SourceFile,
     split_file,
 )
-from app.code_search.embeddings import EmbeddingError, QuotaReached
+from code_search.embeddings import EmbeddingError, QuotaReached
 
 KEY = "test-key-not-real"
 CODE = "def shrink(data): ...\n\ndef greet(name): ...\n\ndef send_mail(name): ...\n"

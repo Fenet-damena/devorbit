@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 from rest_framework import serializers
 
-from . import github
+from . import github, meaning
 from .models import Repository
 
 PROBLEMS = {
@@ -21,6 +21,7 @@ PROBLEMS = {
 class RepositorySerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(source="__str__")
     problem = serializers.SerializerMethodField()
+    by_meaning = serializers.SerializerMethodField()
 
     class Meta:
         model = Repository
@@ -33,7 +34,11 @@ class RepositorySerializer(serializers.ModelSerializer):
             "file_count",
             "skipped_count",
             "indexed_at",
+            "by_meaning",
         ]
+
+    def get_by_meaning(self, repository):
+        return meaning.is_enabled() and repository.meaning_ready_at is not None
 
     def get_problem(self, repository):
         if not repository.problem:

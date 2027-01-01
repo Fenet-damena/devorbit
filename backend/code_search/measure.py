@@ -22,6 +22,13 @@ class Score:
     missed: tuple[str, ...]  # Questions without a right file in the first five.
 
 
+SHOWN = 8  # Like the website.
+
+
+def is_shown(search: "Search", item: dict) -> bool:
+    return any(r.chunk.path in item["files"] for r in search.search(item["question"], SHOWN))
+
+
 def rank_files(index: Search, question: str) -> list[str]:
     results = index.search(question, limit=len(index.chunks))
     return list(dict.fromkeys(result.chunk.path for result in results))

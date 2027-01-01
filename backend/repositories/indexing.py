@@ -11,7 +11,7 @@ from pathlib import Path
 from django.db import connection, transaction
 from django.utils import timezone
 
-from . import github
+from . import github, meaning
 from .models import CodeChunk, Repository
 
 logger = logging.getLogger(__name__)
@@ -44,6 +44,8 @@ def _run_in_thread(pk, started_at) -> None:
     try:
         with _one_at_a_time:
             run(pk, started_at)
+        # Search by words already works, so this can take its time.
+        meaning.add(pk)
     finally:
         connection.close()
 
@@ -100,6 +102,8 @@ def _save(current, result: dict) -> None:
         repository.file_count = result["files"]
         repository.skipped_count = result["skipped"]
         repository.indexed_at = timezone.now()
+        repository.meaning_ready_at = None
+        repository.meaning_tried_at = None
         repository.save()
 
 

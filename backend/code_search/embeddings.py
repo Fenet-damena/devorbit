@@ -10,15 +10,13 @@ import urllib.request
 from collections.abc import Callable, Iterator, Sequence
 from typing import Protocol
 
-from .chunks import Chunk
-
 Vector = list[float]
 
 
 class Embedder(Protocol):
     name: str  # Vectors from different names must never be compared.
 
-    def embed_chunks(self, chunks: Sequence[Chunk]) -> list[Vector]: ...
+    def embed_code(self, texts: Sequence[str]) -> list[Vector]: ...
 
     def embed_question(self, question: str) -> Vector: ...
 
@@ -39,13 +37,14 @@ class GeminiEmbedder:
     MAX_CHARACTERS = 16_000  # Safely under the limit of 8,192 tokens.
     BATCH_CHARACTERS = 30_000
     BATCH_SIZE = 25
-    ATTEMPTS = 7
 
     def __init__(
         self,
         api_key: str,
         dimensions: int = 768,
         url: str = URL,
+        attempts: int = 7,
+        timeout: float = 60,
         sleep: Callable[[float], None] = time.sleep,
     ):
         if not api_key:
@@ -53,11 +52,12 @@ class GeminiEmbedder:
         self._api_key = api_key
         self._dimensions = dimensions
         self._url = url
+        self._attempts = attempts
+        self._timeout = timeout
         self._sleep = sleep
         self.name = f"{self.MODEL}:{dimensions}"
 
-    def embed_chunks(self, chunks: Sequence[Chunk]) -> list[Vector]:
-        texts = [f"title: {_title(chunk)} | text: {chunk.text}" for chunk in chunks]
+    def embed_code(self, texts: Sequence[str]) -> list[Vector]:
         return [vector for batch in self._batches(texts) for vector in self._embed(batch)]
 
     def embed_question(self, question: str) -> Vector:
@@ -107,11 +107,11 @@ class GeminiEmbedder:
             headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
         )
         problem = "no answer"
-        for attempt in range(self.ATTEMPTS):
+        for attempt in range(self._attempts):
             if attempt:
                 self._sleep(min(5 * 2**attempt, 65))
             try:
-                with urllib.request.urlopen(request, timeout=60) as response:
+                with urllib.request.urlopen(request, timeout=self._timeout) as response:
                     return json.load(response)
             except urllib.error.HTTPError as error:
                 details = error.read(20_000).decode(errors="replace")
@@ -122,8 +122,4 @@ class GeminiEmbedder:
                 problem = f"status {error.code}"
             except (OSError, json.JSONDecodeError):
                 problem = "no usable answer"
-        raise EmbeddingError(f"Gave up after {self.ATTEMPTS} attempts: {problem}.")
-
-
-def _title(chunk: Chunk) -> str:
-    return f"{chunk.path} {chunk.name}".strip()
+        raise EmbeddingError(f"Gave up after {self._attempts} attempts: {problem}.")

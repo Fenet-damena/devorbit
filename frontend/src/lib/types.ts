@@ -14,6 +14,7 @@ export type Repository = {
   file_count: number;
   skipped_count: number;
   indexed_at: string | null;
+  by_meaning: boolean;
 };
 
 export type SearchResult = {

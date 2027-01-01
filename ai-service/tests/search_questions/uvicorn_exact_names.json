@@ -1,0 +1,10 @@
+[
+  {"question": "import_from_string fails with a clear module name", "files": ["importer.py"]},
+  {"question": "create_ssl_context raises an error", "files": ["config.py"]},
+  {"question": "handle_exit is called twice", "files": ["server.py"]},
+  {"question": "get_trusted_client_address returns the wrong value", "files": ["middleware/proxy_headers.py"]},
+  {"question": "keep_subprocess_alive starts too many processes", "files": ["supervisors/multiprocess.py"]},
+  {"question": "should_use_colors() is always False", "files": ["logging.py"]},
+  {"question": "iter_py_files misses some folders", "files": ["supervisors/statreload.py"]},
+  {"question": "get_path_with_query_string loses characters", "files": ["protocols/utils.py"]}
+]

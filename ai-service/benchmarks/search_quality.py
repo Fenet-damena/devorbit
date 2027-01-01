@@ -12,12 +12,16 @@ from collections import defaultdict
 from pathlib import Path
 
 from app.code_search import CodeIndex, GeminiEmbedder, HybridIndex, MeaningIndex
-from app.code_search.embeddings import EmbeddingError
+from app.code_search.embeddings import EmbeddingError, QuotaReached
 from app.code_search.measure import Search, measure, rank_files
 
 QUESTIONS = Path("tests/search_questions")
 SAVED = Path(".cache/embeddings.json")
-SETS = {"": "Uses words from the code", "_own_words": "In a user's own words"}
+SETS = {
+    "": "Uses words from the code",
+    "_own_words": "In a user's own words",
+    "_exact_names": "Names a function",
+}
 
 
 class SavedEmbedder:
@@ -89,8 +93,14 @@ def main() -> int:
                 "Meaning has 10 votes": Voting(words, meaning, 10),
                 "Meaning, exact names first": HybridIndex(words, meaning),
             }
-            for suffix, label in SETS.items():
-                questions = json.loads((QUESTIONS / f"{project}{suffix}.json").read_text())
+            everything = []
+            for suffix, label in [*SETS.items(), (None, "**All questions**")]:
+                if suffix is None:
+                    questions = everything
+                else:
+                    file = QUESTIONS / f"{project}{suffix}.json"
+                    questions = json.loads(file.read_text())
+                    everything += questions
                 for name, search in searches.items():
                     score = measure(questions, lambda q, search=search: rank_files(search, q))
                     total = len(questions)
@@ -99,6 +109,11 @@ def main() -> int:
                         f"| {score.top_five * total:.0f} of {total} | {score.average_rank:.2f} |"
                     )
                     print(f"  {label} / {name} missed: {list(score.missed)}", flush=True)
+        except QuotaReached:
+            # Not a mistake in the code, so the run shouldn't look broken.
+            print("::warning::Today's free AI limit is used up. Run this again tomorrow.")
+            lines.append(f"\n{project}: not finished, today's free limit is used up")
+            break
         except EmbeddingError as error:
             failed = True
             lines.append(f"\n{project} stopped: {error}")

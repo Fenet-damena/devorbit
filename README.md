@@ -27,7 +27,7 @@ flowchart LR
 
 - [x] Foundation: website, API, AI service, database, automated checks
 - [x] Accounts: register, log in, log out
-- [ ] Code search for Python repositories (search by words works; search by meaning is next)
+- [x] Code search for Python repositories, by words and by meaning (not on the website yet)
 - [ ] GitHub connection
 - [ ] AI agents that investigate and plan
 - [ ] Sandbox for running tests safely
@@ -70,7 +70,7 @@ This setup is for local development only. To put a demo online, see [Deploy](doc
 
 ## Try code search
 
-It reads Python code without running it, and needs no AI. You need Python 3.13. From the `ai-service` folder:
+This searches by words. It reads Python code without running it, and needs no AI. You need Python 3.13. From the `ai-service` folder:
 
 ```bash
 python -m app.code_search ../backend "too many login attempts"

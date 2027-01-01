@@ -1,0 +1,14 @@
+[
+  {"question": "I edit my code but still see the old version", "files": ["supervisors/basereload.py", "supervisors/statreload.py", "supervisors/watchfilesreload.py"]},
+  {"question": "Every visitor seems to come from the same place", "files": ["middleware/proxy_headers.py"]},
+  {"question": "The program hangs when I try to quit", "files": ["server.py"]},
+  {"question": "It looks fine at launch although the setup step crashed", "files": ["lifespan/on.py"]},
+  {"question": "The output is hard to read because everything is the same colour", "files": ["logging.py"]},
+  {"question": "It says it can't find my application", "files": ["importer.py"]},
+  {"question": "Only one processor core is busy", "files": ["supervisors/multiprocess.py"]},
+  {"question": "Setting a different port changes nothing", "files": ["main.py", "config.py"]},
+  {"question": "My older Flask site shows blank pages", "files": ["middleware/wsgi.py"]},
+  {"question": "I want to see everything that goes in and out", "files": ["middleware/message_logger.py"]},
+  {"question": "A fast sender uses up all the memory", "files": ["protocols/http/flow_control.py"]},
+  {"question": "The padlock is missing in the browser", "files": ["config.py"]}
+]

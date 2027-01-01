@@ -1,0 +1,14 @@
+[
+  {"question": "My frontend on a different domain can't call the API", "files": ["middleware/cors.py"]},
+  {"question": "Pages are slow to download because nothing is shrunk before sending", "files": ["middleware/gzip.py"]},
+  {"question": "People have to sign in again after every click", "files": ["middleware/sessions.py"]},
+  {"question": "Attaching a photo makes the submission break", "files": ["formparsers.py"]},
+  {"question": "Resuming a paused video download starts from the beginning", "files": ["responses.py"]},
+  {"question": "Visitors keep downloading the same logo picture again", "files": ["staticfiles.py"]},
+  {"question": "Someone can pretend to be our domain", "files": ["middleware/trustedhost.py"]},
+  {"question": "The insecure version of the site stays open", "files": ["middleware/httpsredirect.py"]},
+  {"question": "Adding a slash at the end of the address breaks the page", "files": ["routing.py"]},
+  {"question": "The welcome email is never sent after signing up", "files": ["background.py"]},
+  {"question": "Live chat does not notice when someone leaves", "files": ["websockets.py"]},
+  {"question": "Huge uploads fill up the server", "files": ["middleware/body_limit.py", "formparsers.py"]}
+]

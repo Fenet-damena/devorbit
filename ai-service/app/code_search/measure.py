@@ -2,8 +2,16 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
-from .index import CodeIndex
+from .chunks import Chunk
+from .index import Result
+
+
+class Search(Protocol):
+    chunks: list[Chunk]
+
+    def search(self, question: str, limit: int) -> list[Result]: ...
 
 
 @dataclass(frozen=True)
@@ -14,7 +22,7 @@ class Score:
     missed: tuple[str, ...]  # Questions without a right file in the first five.
 
 
-def rank_files(index: CodeIndex, question: str) -> list[str]:
+def rank_files(index: Search, question: str) -> list[str]:
     results = index.search(question, limit=len(index.chunks))
     return list(dict.fromkeys(result.chunk.path for result in results))
 

@@ -1,0 +1,10 @@
+[
+  {"question": "compile_path raises an error for my route", "files": ["routing.py"]},
+  {"question": "Why does is_not_modified return False", "files": ["staticfiles.py"]},
+  {"question": "set_cookie ignores the expiry date", "files": ["responses.py"]},
+  {"question": "build_middleware_stack runs in the wrong order", "files": ["applications.py"]},
+  {"question": "iter_text stops too early", "files": ["websockets.py"]},
+  {"question": "generate_frame_html shows nothing", "files": ["middleware/errors.py"]},
+  {"question": "run_in_threadpool() is slow", "files": ["concurrency.py"]},
+  {"question": "is_allowed_origin says no for a valid address", "files": ["middleware/cors.py"]}
+]

@@ -22,20 +22,24 @@ Where this file and the PRD differ, this file wins.
 | Test files | Their score counts 30%, unless the question is about tests. On two full projects, the right file then came first 18 times in 28 instead of 7. |
 | Code splitting | Python's own parser splits code by function and class, so nothing is cut in half. |
 | Search by words | BM25, written in plain Python. A word in a name counts four times as much as in the body. |
-| Search by meaning | Google's `gemini-embedding-2` with 768 numbers per piece, behind an interface so it can be replaced. Public code only, because the free tier may use what it is sent. |
-| Combining searches | Both vote on the order. Meaning has 3 votes and words have 1. |
+| Search by meaning | Google's `gemini-embedding-2` with 768 numbers per text, behind an interface so it can be replaced. Public code only, because the free plan may use what it is sent. The website says so. |
+| Grouping code | Neighbouring functions are sent together, up to 6,000 characters. Google's free plan stopped after about 1,000 texts a day, and one text per function would use that up on a single project. |
+| Saved vectors | In PostgreSQL as plain bytes, found by the code itself, so the same code is sent once. pgvector is worth it when projects get much bigger. |
+| Daily limits | 600 texts of code and 300 questions a day, below Google's own limit. After that, search uses words. |
+| Combining searches | Meaning decides the order. Code named in the question comes first. Words order the pieces inside a group. |
 | If the AI service fails | Search continues with words only. |
 | Search quality | Normal tests ask 28 questions by words. The "Search quality" workflow asks 68 questions by words, meaning and both, and someone has to start it. |
 
 ## Search results, 1 January 2027
 
-How often the right file was among the first five:
+68 questions about Starlette and Uvicorn:
 
-| Search | Starlette, 36 questions | Uvicorn, 32 questions |
+| Search | Right file first | Right file on the page (8 results) |
 |---|---|---|
-| Words | 27 | 24 |
-| Meaning | 35 | 31 |
-| Both, 1 vote each | 29 | 28 |
-| Both, 3 votes for meaning | 35 | 31 |
+| Words | 37 | 51 |
+| Meaning, in groups | 55 | 63 |
+| **Meaning, named code first (used)** | **58** | **64** |
 
-On Uvicorn, 3 votes put the right file first most often: 26 times, against 23 for meaning alone. The rule for choosing was set before Uvicorn was tested. The questions were written by hand, so real bug reports may be harder.
+Without groups, the two searches voting together put the right file first 55 times and in the first five files 66 times, but that needs about eight times as many requests.
+
+The final choice was made after seeing the results of both projects, and the questions were written by hand. Real bug reports may be harder, so measure again with new projects.

@@ -28,8 +28,7 @@ flowchart LR
 - [x] Foundation: website, API, AI service, database, automated checks
 - [x] Accounts: register, log in, log out
 - [x] Code search for Python projects, by words and by meaning
-- [x] Add a public GitHub project and search it by words
-- [ ] Search by meaning on the website
+- [x] Add a public GitHub project and search it in your own words
 - [ ] Private GitHub projects
 - [ ] AI agents that investigate and plan
 - [ ] Sandbox for running tests safely

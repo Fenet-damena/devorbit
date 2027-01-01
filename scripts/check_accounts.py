@@ -1,12 +1,14 @@
 """Check accounts from start to finish through the website. Uses only the standard library.
 
-Usage: python scripts/check_accounts.py http://localhost:3000
+Usage: python scripts/check_accounts.py http://localhost:3000 [owner/project]
+With a GitHub project, also check that it can be added, searched and removed.
 """
 
 import http.cookiejar
 import json
 import secrets
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -18,23 +20,27 @@ class Browser:
         jar = urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
         self.opener = urllib.request.build_opener(jar)
 
-    def send(self, path, data=None, token=None):
+    def send(self, path, data=None, token=None, method=None):
         headers = {"Origin": BASE}
         if data is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(data).encode()
         if token:
             headers["X-CSRFToken"] = token
-        request = urllib.request.Request(BASE + path, data=data, headers=headers)
+        request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
         try:
             with self.opener.open(request, timeout=20) as response:
                 return response.status, response.geturl(), response.read().decode()
         except urllib.error.HTTPError as error:
             return error.code, error.geturl(), error.read().decode()
 
-    def post(self, path, data):
+    def change(self, path, data, method="POST"):
         token = json.loads(self.send("/api/v1/auth/csrf")[2])["data"]["csrf_token"]
-        return self.send(f"/api/v1/auth/{path}", data, token)[0]
+        status, _, body = self.send(f"/api/v1/{path}", data, token, method)
+        return status, json.loads(body)
+
+    def post(self, path, data):
+        return self.change(f"auth/{path}", data)[0]
 
 
 def check(name, actual, expected):
@@ -57,3 +63,18 @@ check("log out", user.post("logout", {}), 200)
 check("dashboard is closed after logout", user.send("/dashboard")[1], f"{BASE}/login")
 check("wrong password is refused", user.post("login", {**login, "password": "wrong"}), 400)
 check("log in", user.post("login", login), 200)
+
+if len(sys.argv) > 2:
+    status, body = user.change("repositories", {"link": sys.argv[2]})
+    check("add a project", status, 201)
+    project = f"repositories/{body['data']['repository']['id']}"
+    for _ in range(60):
+        saved = json.loads(user.send(f"/api/v1/{project}")[2])["data"]["repository"]
+        if saved["status"] != "indexing":
+            break
+        time.sleep(2)
+    check("project is ready", (saved["status"], saved["problem"]), ("ready", ""))
+    status, body = user.change(f"{project}/search", {"question": "signature"})
+    check("search finds code", (status, bool(body["data"]["results"])), (200, True))
+    check("stranger can't see the project", stranger.send(f"/api/v1/{project}")[0], 401)
+    check("remove the project", user.change(project, {}, "DELETE")[0], 200)

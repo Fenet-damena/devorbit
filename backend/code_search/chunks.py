@@ -5,6 +5,7 @@ Python's own parser finds the edges, so a function is never cut in half.
 
 import ast
 import hashlib
+import re
 import warnings
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ from typing import Literal
 from .files import SourceFile
 
 Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+_TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$")
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,10 @@ class Chunk:
     end_line: int
     text: str
     docstring: str = ""
+
+    @property
+    def is_test(self) -> bool:
+        return bool(_TEST_PATH.search(self.path))
 
     @property
     def content_hash(self) -> str:

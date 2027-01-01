@@ -1,15 +1,20 @@
 import importlib.util
+import io
 import json
 import os
+import subprocess
+import sys
+import tarfile
 from pathlib import Path
 
 import pytest
 
-from app.code_search import CodeIndex, SourceFile, read_repository, split_file
-from app.code_search.chunks import CannotParse
-from app.code_search.files import MAX_FILE_BYTES
-from app.code_search.measure import measure, rank_files
-from app.code_search.words import words
+from code_search import CodeIndex, SourceFile, read_repository, split_file
+from code_search import files as files_module
+from code_search.chunks import CannotParse
+from code_search.files import MAX_FILE_BYTES, BadArchive, read_archive
+from code_search.measure import measure, rank_files
+from code_search.words import words
 
 EXAMPLE = '''"""Shop pages."""
 
@@ -50,7 +55,7 @@ def project_folder(name: str) -> Path:
 
 
 def questions(name: str) -> list[dict]:
-    file = Path(__file__).parent / "search_questions" / f"{name}.json"
+    file = Path(__file__).parent / "questions" / f"{name}.json"
     return json.loads(file.read_text())
 
 
@@ -184,6 +189,80 @@ def test_windows_line_endings_and_old_encodings_are_read(tmp_path):
     assert read_repository(tmp_path).files[0].text == "# coding: latin-1\nname = 'café'\n"
 
 
+def archive(files: dict[str, bytes], extra=()) -> bytes:
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w:gz", pax_headers={"comment": "abc123"}) as tar:
+        for name, data in files.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+        for member in extra:
+            tar.addfile(member)
+    return stream.getvalue()
+
+
+def test_an_archive_is_read_without_its_outer_folder():
+    data = archive({"p-1/shop/a.py": b"x = 1", "p-1/README.md": b"hi", "p-1/venv/b.py": b"y = 1"})
+    found = read_archive(io.BytesIO(data))
+
+    assert found.files == [SourceFile("shop/a.py", "x = 1")]
+    assert found.commit == "abc123"
+
+
+def test_harmful_archive_entries_are_skipped():
+    link = tarfile.TarInfo("p/link.py")
+    link.type, link.linkname = tarfile.SYMTYPE, "/etc/passwd"
+    found = read_archive(
+        io.BytesIO(
+            archive(
+                {"p/../../evil.py": b"x = 1", "p/bad\nname.py": b"x = 1", "p/ok.py": b""}, [link]
+            )
+        )
+    )
+
+    assert [file.path for file in found.files] == ["ok.py"]
+    assert found.skipped["link.py"] == "not a regular file"
+    assert len(found.skipped) == 3
+
+
+def test_a_small_archive_cannot_unpack_into_something_enormous(monkeypatch):
+    monkeypatch.setattr(files_module, "MAX_UNPACKED_BYTES", 1_000_000)
+    with pytest.raises(BadArchive):
+        read_archive(io.BytesIO(archive({"p/zeros.bin": bytes(5_000_000)})))
+
+
+@pytest.mark.parametrize("data", [b"", b"not an archive", archive({"p/a.py": b"x" * 9999})[:60]])
+def test_a_damaged_archive_is_refused(data):
+    with pytest.raises(BadArchive):
+        read_archive(io.BytesIO(data))
+
+
+def run_worker(data: bytes, tmp_path) -> subprocess.CompletedProcess:
+    worker = Path(files_module.__file__).parent / "worker.py"
+    return subprocess.run(
+        [sys.executable, "-I", str(worker)], input=data, capture_output=True, env={}, cwd=tmp_path
+    )
+
+
+def test_the_worker_returns_pieces(tmp_path):
+    result = json.loads(run_worker(archive({"p/a.py": b"def f(): ..."}), tmp_path).stdout)
+
+    assert result["files"] == 1
+    assert result["chunks"][0]["name"] == "f"
+
+
+@pytest.mark.parametrize(
+    ("data", "error"),
+    [
+        (b"junk", "bad_archive"),
+        (archive({"p/README.md": b"hi"}), "no_python"),
+        (archive({f"p/{n}.py": b"#" * 450_000 for n in range(5)}), "too_large"),
+    ],
+)
+def test_the_worker_explains_what_is_wrong(data, error, tmp_path):
+    assert json.loads(run_worker(data, tmp_path).stdout) == {"error": error}
+
+
 # Searching
 
 
@@ -218,3 +297,14 @@ def test_search_quality_does_not_get_worse(project):
     # Both measured 1.0 for the first five files when this was written.
     assert score.top_five >= 0.9, score.missed
     assert score.first >= 0.6
+
+
+def test_tests_come_after_the_code_they_check():
+    code = SourceFile("shop.py", "def page_count(total): ...\n")
+    test = SourceFile(
+        "tests/test_shop.py", "def test_page_count():\n    page_count(1) # page count\n"
+    )
+    index = CodeIndex([*split_file(test), *split_file(code)])
+
+    assert index.search("page count")[0].chunk.path == "shop.py"
+    assert index.search("test page count")[0].chunk.path == "tests/test_shop.py"

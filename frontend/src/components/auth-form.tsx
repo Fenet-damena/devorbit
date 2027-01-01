@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/logo";
 import { ApiError, post } from "@/lib/api";
+import { useSlow, WAKING_UP } from "@/lib/use-slow";
 
 type Field = { name: string; label: string; type: string; autoComplete: string; hint?: string };
 
@@ -41,14 +42,12 @@ const FORMS = {
   },
 };
 
-const SLOW_AFTER = 5000;
-
 export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
   const form = FORMS[mode];
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [sending, setSending] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const slow = useSlow(sending);
   const [showPassword, setShowPassword] = useState(false);
 
   // Take people straight to the field they need to fix.
@@ -67,7 +66,6 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
     // Hidden again, so the browser doesn't save it as ordinary text.
     setShowPassword(false);
     setError(null);
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
     try {
       await post(`auth/${mode}`, data);
       // A full page load, so nothing from an earlier session stays in memory.
@@ -77,9 +75,6 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
       setError(caught instanceof ApiError ? caught : new ApiError("Something went wrong."));
       setSending(false);
       if (mode === "login") (element.elements.namedItem("password") as HTMLInputElement).value = "";
-    } finally {
-      clearTimeout(timer);
-      setSlow(false);
     }
   }
 
@@ -149,7 +144,7 @@ export function AuthForm({ mode }: { mode: keyof typeof FORMS }) {
               {sending ? form.sending : form.title}
             </button>
             <p role="status" className="text-quiet empty:hidden">
-              {slow && "The server is waking up. This can take about a minute, so please keep this page open."}
+              {slow && WAKING_UP}
             </p>
           </form>
           <p className="mt-8">

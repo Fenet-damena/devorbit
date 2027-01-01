@@ -15,6 +15,11 @@ Where this file and the PRD differ, this file wins.
 | Evaluation | Each benchmark task lists the correct files. Start with 10 tasks, then grow to 50. |
 | Database hosting | Neon, because Render's free database expires after 30 days. |
 | Accounts | Users log in by email, stored in lowercase. |
+| Where search runs | In the main API, not in the AI service. The free plan can't keep a third server awake, and there is less to go wrong. |
+| Reading strangers' code | In a separate process with limits on memory and time, no secrets, and no way to write files. |
+| Background work | A thread in the API for now, because the free plan has no worker. Work lost in a restart is noticed after 5 minutes. Celery replaces this when there is a worker. |
+| Limits | 3 projects per user, 100 in total, 2 million characters per project. |
+| Test files | Their score counts 30%, unless the question is about tests. On two full projects, the right file then came first 18 times in 28 instead of 7. |
 | Code splitting | Python's own parser splits code by function and class, so nothing is cut in half. |
 | Search by words | BM25, written in plain Python. A word in a name counts four times as much as in the body. |
 | Search by meaning | Google's `gemini-embedding-2` with 768 numbers per piece, behind an interface so it can be replaced. Public code only, because the free tier may use what it is sent. |

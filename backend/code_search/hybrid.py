@@ -3,20 +3,16 @@
 import logging
 import math
 import re
-from collections import defaultdict
 from collections.abc import Sequence
 
 from .chunks import Chunk
 from .embeddings import Embedder, EmbeddingError, Vector
 from .groups import Group
 from .index import CodeIndex, Result
+from .words import words
 
 logger = logging.getLogger(__name__)
 
-# Measured on two projects: 1 vote each was much worse, and 10 votes slightly worse overall.
-MEANING_VOTES = 3
-# The usual value for this method. Higher means the exact position matters less.
-RANK_SMOOTHING = 60
 # So one big group can't fill the whole first page of results.
 PIECES_PER_GROUP = 2
 
@@ -64,40 +60,34 @@ class MeaningIndex:
 
 
 class HybridIndex:
-    """Both searches vote on the order, and meaning counts more.
+    """Meaning decides the order, but code that the question names comes first.
 
-    Their scores can't be compared, so only the position in each list is used. This is called
-    weighted reciprocal rank fusion. Code that the question names comes before everything else.
+    Letting both searches vote was measured too. It was worse, because search by words guesses when
+    a question shares no words with the right code.
     """
 
-    def __init__(
-        self, by_words: CodeIndex, by_meaning: MeaningIndex, meaning_votes: float = MEANING_VOTES
-    ):
+    def __init__(self, by_words: CodeIndex, by_meaning: MeaningIndex):
         self.chunks = by_words.chunks
         self._by_words = by_words
         self._by_meaning = by_meaning
-        self._meaning_votes = meaning_votes
 
     def search(self, question: str, limit: int = 10) -> list[Result]:
         by_words = self._by_words.search(question, len(self.chunks))
+        if "test" in words(question):  # Tests have no vectors.
+            return by_words[:limit]
         try:
             by_meaning = self._by_meaning.search(question, len(self.chunks))
         except EmbeddingError as error:
             logger.warning("Search by meaning failed, using words only: %s", error)
             return by_words[:limit]
 
-        scores: dict[int, float] = defaultdict(float)
-        found: dict[int, Result] = {}
-        for results, votes in ((by_words, 1), (by_meaning, self._meaning_votes)):
-            for rank, result in enumerate(results, 1):
-                key = id(result.chunk)
-                scores[key] += votes / (RANK_SMOOTHING + rank)
-                found.setdefault(key, result)
         names = {name.lower() for name in _CODE_NAME.findall(question)}
-        best = sorted(
-            scores, key=lambda key: (not _is_named(found[key].chunk, names), -scores[key])
-        )[:limit]
-        return [Result(found[key].chunk, scores[key], found[key].matched) for key in best]
+        matched = {id(result.chunk): result.matched for result in by_words}
+        ordered = sorted(by_meaning, key=lambda result: not _is_named(result.chunk, names))
+        return [
+            Result(result.chunk, result.score, matched.get(id(result.chunk), ()))
+            for result in ordered[:limit]
+        ]
 
 
 def _is_named(chunk: Chunk, names: set[str]) -> bool:

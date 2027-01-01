@@ -61,7 +61,7 @@ class SavedEmbedder:
 def main() -> int:
     embedder = SavedEmbedder(GeminiEmbedder(os.environ.get("GEMINI_API_KEY", "").strip()))
     lines = [
-        "| Project | Questions | Search | First | In first five | On the page | Average rank score |",
+        "| Project | Questions | Search | First | In first five | On the page | Rank score |",
         "|---|---|---|---|---|---|---|",
     ]
     failed = False
@@ -92,7 +92,7 @@ def compare(project: str, size: int, embedder: SavedEmbedder) -> list[str]:
     searches: dict[str, Search] = {
         "Words": words,
         f"Meaning, groups of {size}": meaning,
-        f"Both, groups of {size}": HybridIndex(words, meaning),
+        f"Meaning, named code first, groups of {size}": HybridIndex(words, meaning),
     }
     lines = []
     everything = []

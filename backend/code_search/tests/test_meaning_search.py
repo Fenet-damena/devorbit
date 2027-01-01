@@ -51,21 +51,10 @@ def test_meaning_finds_what_words_cannot():
     assert HybridIndex(words, meaning).search("compress")[0].chunk.name == "shrink"
 
 
-def test_meaning_has_the_stronger_vote_but_words_still_count():
-    class PointsAtShrink(FakeEmbedder):
-        def embed_question(self, question):
-            return [9, 1, 0]  # Order by meaning: shrink, greet, send_mail.
-
-    words, _ = indexes()
-    embedder = PointsAtShrink()
-    meaning = meaning_index(words, embedder)
-
-    def order(votes):
-        results = HybridIndex(words, meaning, votes).search("send mail")
-        return [result.chunk.name for result in results]
-
-    assert order(0.001)[0] == "send_mail"
-    assert order(1000) == ["shrink", "greet", "send_mail"]
+def test_questions_about_tests_use_words():
+    words = CodeIndex(split_file(SourceFile("tests/test_a.py", "def test_greet(): ...")))
+    results = HybridIndex(words, MeaningIndex(words, FakeEmbedder(), [], [])).search("greet test")
+    assert results[0].chunk.name == "test_greet"
 
 
 def test_a_result_shows_which_words_matched():
@@ -219,7 +208,7 @@ def test_one_big_group_does_not_fill_the_page():
     groups = group_chunks(words.chunks)
     meaning = MeaningIndex(words, FakeEmbedder(), groups, [[1, 0, 0], [0.9, 0.1, 0]])
 
-    paths = [result.chunk.path for result in meaning.search("compress", 4)]
+    paths = [result.chunk.path for result in meaning.search("shrink", 4)]
     assert paths == ["big.py", "big.py", "b.py", "b.py"]
 
 
@@ -230,5 +219,5 @@ def test_code_named_in_the_question_comes_first(question):
             return [1, 0, 0]
 
     words, _ = indexes()
-    results = HybridIndex(words, meaning_index(words, PointsAtShrink()), 1000).search(question)
+    results = HybridIndex(words, meaning_index(words, PointsAtShrink())).search(question)
     assert results[0].chunk.name == "send_mail"

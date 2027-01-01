@@ -17,4 +17,20 @@ Where this file and the PRD differ, this file wins.
 | Accounts | Users log in by email, stored in lowercase. |
 | Code splitting | Python's own parser splits code by function and class, so nothing is cut in half. |
 | Search by words | BM25, written in plain Python. A word in a name counts four times as much as in the body. |
-| Search quality | Tests ask 28 questions about two real projects, and fail if the right file leaves the first five too often. |
+| Search by meaning | Google's `gemini-embedding-2` with 768 numbers per piece, behind an interface so it can be replaced. Public code only, because the free tier may use what it is sent. |
+| Combining searches | Both vote on the order. Meaning has 3 votes and words have 1. |
+| If the AI service fails | Search continues with words only. |
+| Search quality | Normal tests ask 28 questions by words. The "Search quality" workflow asks 68 questions by words, meaning and both, and someone has to start it. |
+
+## Search results, 1 January 2027
+
+How often the right file was among the first five:
+
+| Search | Starlette, 36 questions | Uvicorn, 32 questions |
+|---|---|---|
+| Words | 27 | 24 |
+| Meaning | 35 | 31 |
+| Both, 1 vote each | 29 | 28 |
+| Both, 3 votes for meaning | 35 | 31 |
+
+On Uvicorn, 3 votes put the right file first most often: 26 times, against 23 for meaning alone. The rule for choosing was set before Uvicorn was tested. The questions were written by hand, so real bug reports may be harder.

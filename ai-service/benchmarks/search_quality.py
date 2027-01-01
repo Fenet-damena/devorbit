@@ -8,7 +8,6 @@ import importlib.util
 import json
 import os
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 from app.code_search import CodeIndex, GeminiEmbedder, HybridIndex, MeaningIndex
@@ -57,22 +56,6 @@ class SavedEmbedder:
         SAVED.write_text(json.dumps(self._vectors))
 
 
-class Voting:
-    """An experiment to compare with: both searches vote, and meaning can count more."""
-
-    def __init__(self, words: Search, meaning: Search, meaning_votes: int):
-        self.chunks = words.chunks
-        self._searches = ((words, 1), (meaning, meaning_votes))
-
-    def search(self, question, limit):
-        scores, found = defaultdict(float), {}
-        for search, votes in self._searches:
-            for rank, result in enumerate(search.search(question, len(self.chunks)), 1):
-                scores[id(result.chunk)] += votes / (60 + rank)
-                found[id(result.chunk)] = result
-        return [found[key] for key in sorted(scores, key=lambda key: -scores[key])[:limit]]
-
-
 def main() -> int:
     embedder = SavedEmbedder(GeminiEmbedder(os.environ.get("GEMINI_API_KEY", "").strip()))
     lines = [
@@ -88,10 +71,9 @@ def main() -> int:
             searches: dict[str, Search] = {
                 "Words": words,
                 "Meaning": meaning,
-                "Equal votes": Voting(words, meaning, 1),
-                "Meaning has 3 votes": Voting(words, meaning, 3),
-                "Meaning has 10 votes": Voting(words, meaning, 10),
-                "Meaning, exact names first": HybridIndex(words, meaning),
+                "Both, meaning has 1 vote": HybridIndex(words, meaning, 1),
+                "Both, meaning has 3 votes (used)": HybridIndex(words, meaning),
+                "Both, meaning has 10 votes": HybridIndex(words, meaning, 10),
             }
             everything = []
             for suffix, label in [*SETS.items(), (None, "**All questions**")]:

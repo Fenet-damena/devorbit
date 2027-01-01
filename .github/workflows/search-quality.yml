@@ -3,8 +3,6 @@ name: Search quality
 # Uses the free limit of an AI service, so it only runs when someone starts it.
 on:
   workflow_dispatch:
-  push:
-    branches: [search-by-meaning]
 
 permissions:
   contents: read

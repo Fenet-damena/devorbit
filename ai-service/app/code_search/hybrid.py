@@ -1,8 +1,8 @@
-"""Search by meaning, with search by words for exact names and as a fallback."""
+"""Search by meaning, combined with search by words."""
 
 import logging
 import math
-import re
+from collections import defaultdict
 from collections.abc import Sequence
 
 from .embeddings import Embedder, EmbeddingError, Vector
@@ -10,8 +10,10 @@ from .index import CodeIndex, Result
 
 logger = logging.getLogger(__name__)
 
-# Words that look like code: page_count, PageCount, Cart.total or total().
-_CODE_NAME = re.compile(r"\b(?:\w+(?:\.\w+)+|\w*_\w+|[A-Za-z]*[a-z][A-Z]\w*)\b|\b\w+(?=\(\))")
+# Measured on two projects: 1 vote each was much worse, and 10 votes slightly worse overall.
+MEANING_VOTES = 3
+# The usual value for this method. Higher means the exact position matters less.
+RANK_SMOOTHING = 60
 
 
 class MeaningIndex:
@@ -34,32 +36,37 @@ class MeaningIndex:
 
 
 class HybridIndex:
-    """Meaning decides the order, but code that the question names comes first.
+    """Both searches vote on the order, and meaning counts more.
 
-    Giving both searches an equal vote was measured and was much worse: when a question shares no
-    words with the right code, search by words guesses, and its guesses pushed the answer down.
+    Their scores can't be compared, so only the position in each list is used. This is called
+    weighted reciprocal rank fusion.
     """
 
-    def __init__(self, by_words: CodeIndex, by_meaning: MeaningIndex):
+    def __init__(
+        self, by_words: CodeIndex, by_meaning: MeaningIndex, meaning_votes: float = MEANING_VOTES
+    ):
         self.chunks = by_words.chunks
         self._by_words = by_words
         self._by_meaning = by_meaning
+        self._meaning_votes = meaning_votes
 
     def search(self, question: str, limit: int = 10) -> list[Result]:
+        by_words = self._by_words.search(question, len(self.chunks))
         try:
-            ordered = self._by_meaning.search(question, len(self.chunks))
+            by_meaning = self._by_meaning.search(question, len(self.chunks))
         except EmbeddingError as error:
             logger.warning("Search by meaning failed, using words only: %s", error)
-            return self._by_words.search(question, limit)
-        names = {name.lower() for name in _CODE_NAME.findall(question)}
-        named = [result for result in ordered if _is_named(result.chunk.name, names)]
-        named_ids = {id(result) for result in named}
-        return (named + [result for result in ordered if id(result) not in named_ids])[:limit]
+            return by_words[:limit]
 
-
-def _is_named(name: str, names: set[str]) -> bool:
-    name = name.lower()
-    return bool(name) and any(name == wanted or name.endswith(f".{wanted}") for wanted in names)
+        scores: dict[int, float] = defaultdict(float)
+        found: dict[int, Result] = {}
+        for results, votes in ((by_words, 1), (by_meaning, self._meaning_votes)):
+            for rank, result in enumerate(results, 1):
+                key = id(result.chunk)
+                scores[key] += votes / (RANK_SMOOTHING + rank)
+                found.setdefault(key, result)
+        best = sorted(scores, key=lambda key: -scores[key])[:limit]
+        return [Result(found[key].chunk, scores[key], found[key].matched) for key in best]
 
 
 def _unit(vector: Vector) -> Vector:

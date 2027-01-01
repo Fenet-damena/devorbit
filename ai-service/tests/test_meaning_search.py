@@ -45,29 +45,29 @@ def test_meaning_finds_what_words_cannot():
     assert HybridIndex(words, meaning).search("compress")[0].chunk.name == "shrink"
 
 
-@pytest.mark.parametrize(
-    "question",
-    ["why does send_mail fail", "send_mail() is slow", "SEND_MAIL"],
-)
-def test_code_named_in_the_question_comes_first(question):
-    class Wrong(FakeEmbedder):
+def test_meaning_has_the_stronger_vote_but_words_still_count():
+    class PointsAtShrink(FakeEmbedder):
         def embed_question(self, question):
-            return [1, 0, 0]  # Always points at shrink.
+            return [9, 1, 0]  # Order by meaning: shrink, greet, send_mail.
 
     words, _ = indexes()
-    embedder = Wrong()
+    embedder = PointsAtShrink()
     meaning = MeaningIndex(words, embedder, embedder.embed_chunks(words.chunks))
 
-    names = [result.chunk.name for result in HybridIndex(words, meaning).search(question)]
-    assert names == ["send_mail", "shrink", "greet"]
+    def order(votes):
+        results = HybridIndex(words, meaning, votes).search("send_mail")
+        return [result.chunk.name for result in results]
+
+    assert order(0.001)[0] == "send_mail"
+    assert order(1000) == ["shrink", "greet", "send_mail"]
 
 
-def test_ordinary_words_do_not_count_as_names():
+def test_a_result_shows_which_words_matched():
     words, meaning = indexes()
 
-    # "greet" is an everyday word here, so meaning decides.
-    result = HybridIndex(words, meaning).search("please greet and compress")
-    assert result == meaning.search("please greet and compress")
+    best = HybridIndex(words, meaning).search("greet")[0]
+    assert best.chunk.name == "greet"
+    assert best.matched == ("greet",)
 
 
 def test_words_take_over_when_the_ai_service_is_down():

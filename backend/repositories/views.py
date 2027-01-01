@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from core.errors import error_response
 from core.limits import count_attempt
 
-from . import indexing
+from . import indexing, meaning
 from .models import Repository
 from .search import search
 from .serializers import (
@@ -50,7 +50,8 @@ def repository_response(repository, status=200):
 class RepositoryListView(APIView):
     def get(self, request):
         repositories = RepositorySerializer(own_repositories(request), many=True).data
-        return Response({"success": True, "data": {"repositories": repositories}})
+        data = {"repositories": repositories, "uses_ai": meaning.is_enabled()}
+        return Response({"success": True, "data": data})
 
     def post(self, request):
         serializer = AddRepositorySerializer(data=request.data)
@@ -124,6 +125,10 @@ class SearchView(APIView):
             return error_response(
                 request, "not_ready", "This project isn't ready to search yet.", status=409
             )
-        results = search(repository, serializer.validated_data["question"], RESULTS)
-        data = {"results": [result_data(repository, result) for result in results]}
+        meaning.start_again_if_needed(repository)
+        results, by_meaning = search(repository, serializer.validated_data["question"], RESULTS)
+        data = {
+            "results": [result_data(repository, result) for result in results],
+            "by_meaning": by_meaning,
+        }
         return Response({"success": True, "data": data})

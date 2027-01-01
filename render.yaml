@@ -26,6 +26,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false # Set in Render's dashboard, so the password never reaches GitHub.
+      - key: GEMINI_API_KEY
+        sync: false # Set in Render's dashboard. Without it, search uses words only.
       - key: REDIS_URL
         fromService:
           type: keyvalue

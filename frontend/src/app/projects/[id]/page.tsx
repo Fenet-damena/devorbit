@@ -28,7 +28,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
         <h1 className="mt-2 text-4xl font-extrabold tracking-tight wrap-anywhere sm:text-5xl">
           {project.full_name}
         </h1>
-        <CodeSearch projectId={project.id} />
+        <CodeSearch projectId={project.id} byMeaning={project.by_meaning} />
       </main>
     </>
   );

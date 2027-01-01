@@ -12,8 +12,8 @@ from pathlib import Path
 
 from code_search import CodeIndex, GeminiEmbedder, HybridIndex, MeaningIndex
 from code_search.embeddings import EmbeddingError, QuotaReached
-from code_search.groups import group_chunks
-from code_search.measure import Search, measure, rank_files
+from code_search.groups import GROUP_CHARACTERS, group_chunks
+from code_search.measure import Search, is_shown, measure, rank_files
 
 QUESTIONS = Path("code_search/tests/questions")
 SAVED = Path(".cache/embeddings.json")
@@ -22,7 +22,7 @@ SETS = {
     "_own_words": "In a user's own words",
     "_exact_names": "Names a function",
 }
-GROUP_SIZES = (6_000, 12_000, 3_000)
+GROUP_SIZES = (GROUP_CHARACTERS,)
 
 
 class SavedEmbedder:
@@ -61,8 +61,8 @@ class SavedEmbedder:
 def main() -> int:
     embedder = SavedEmbedder(GeminiEmbedder(os.environ.get("GEMINI_API_KEY", "").strip()))
     lines = [
-        "| Project | Questions | Search | First | In first five | Average rank score |",
-        "|---|---|---|---|---|---|",
+        "| Project | Questions | Search | First | In first five | On the page | Average rank score |",
+        "|---|---|---|---|---|---|---|",
     ]
     failed = False
     try:
@@ -105,9 +105,11 @@ def compare(project: str, size: int, embedder: SavedEmbedder) -> list[str]:
         for name, search in searches.items():
             score = measure(questions, lambda q, search=search: rank_files(search, q))
             total = len(questions)
+            shown = sum(is_shown(search, item) for item in questions)
             lines.append(
                 f"| {project} | {label} | {name} | {score.first * total:.0f} of {total} "
-                f"| {score.top_five * total:.0f} of {total} | {score.average_rank:.2f} |"
+                f"| {score.top_five * total:.0f} of {total} "
+                f"| {shown} of {total} | {score.average_rank:.2f} |"
             )
     return lines
 

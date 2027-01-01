@@ -23,6 +23,8 @@ class Repository(models.Model):
     skipped_count = models.PositiveIntegerField(default=0)
     started_at = models.DateTimeField()
     indexed_at = models.DateTimeField(null=True, blank=True)
+    meaning_tried_at = models.DateTimeField(null=True, blank=True)
+    meaning_ready_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -56,3 +58,25 @@ class CodeChunk(models.Model):
 
     def __str__(self):
         return f"{self.path}:{self.start_line} {self.name}"
+
+
+class CodeVector(models.Model):
+    """What an AI service returned for a piece of public code.
+
+    Found by the code itself, so unchanged code is never paid for twice, also between users.
+    """
+
+    content_hash = models.CharField(max_length=64)
+    model = models.CharField(max_length=60)  # Vectors from different models can't be compared.
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["content_hash", "model"], name="one_vector_per_code_and_model"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.model} {self.content_hash[:12]}"

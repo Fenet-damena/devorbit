@@ -61,7 +61,7 @@ def test_meaning_has_the_stronger_vote_but_words_still_count():
     meaning = meaning_index(words, embedder)
 
     def order(votes):
-        results = HybridIndex(words, meaning, votes).search("send_mail")
+        results = HybridIndex(words, meaning, votes).search("send mail")
         return [result.chunk.name for result in results]
 
     assert order(0.001)[0] == "send_mail"
@@ -188,7 +188,7 @@ def test_it_gives_up_in_the_end(google):
 
     with pytest.raises(EmbeddingError, match="Gave up"):
         gemini(google).embed_question("why?")
-    assert len(google.seen) == GeminiEmbedder.ATTEMPTS
+    assert len(google.seen) == 7
 
 
 def test_neighbours_are_grouped_without_mixing_files_or_including_tests():
@@ -209,3 +209,26 @@ def test_inside_a_group_the_piece_with_matching_words_comes_first():
 
     assert len(groups) == 1
     assert meaning.search("send mail")[0].chunk.name == "send_mail"
+
+
+def test_one_big_group_does_not_fill_the_page():
+    big = "\n".join(f"def part{n}(): ..." for n in range(9))
+    words = CodeIndex(
+        [*split_file(SourceFile("big.py", big)), *split_file(SourceFile("b.py", CODE))]
+    )
+    groups = group_chunks(words.chunks)
+    meaning = MeaningIndex(words, FakeEmbedder(), groups, [[1, 0, 0], [0.9, 0.1, 0]])
+
+    paths = [result.chunk.path for result in meaning.search("compress", 4)]
+    assert paths == ["big.py", "big.py", "b.py", "b.py"]
+
+
+@pytest.mark.parametrize("question", ["why is send_mail slow", "send_mail()", "SEND_MAIL fails"])
+def test_code_named_in_the_question_comes_first(question):
+    class PointsAtShrink(FakeEmbedder):
+        def embed_question(self, question):
+            return [1, 0, 0]
+
+    words, _ = indexes()
+    results = HybridIndex(words, meaning_index(words, PointsAtShrink()), 1000).search(question)
+    assert results[0].chunk.name == "send_mail"

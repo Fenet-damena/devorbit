@@ -2,9 +2,11 @@
 
 import logging
 import math
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 
+from .chunks import Chunk
 from .embeddings import Embedder, EmbeddingError, Vector
 from .groups import Group
 from .index import CodeIndex, Result
@@ -15,6 +17,11 @@ logger = logging.getLogger(__name__)
 MEANING_VOTES = 3
 # The usual value for this method. Higher means the exact position matters less.
 RANK_SMOOTHING = 60
+# So one big group can't fill the whole first page of results.
+PIECES_PER_GROUP = 2
+
+# Words that look like code: page_count, PageCount, Cart.total or total().
+_CODE_NAME = re.compile(r"\b(?:\w+(?:\.\w+)+|\w*_\w+|[A-Za-z]*[a-z][A-Z]\w*)\b|\b\w+(?=\(\))")
 
 
 class MeaningIndex:
@@ -45,21 +52,22 @@ class MeaningIndex:
         # Meaning picks the group. Inside it, matching words decide which piece comes first.
         by_words = self._by_words.search(question, len(self.chunks))
         rank = {id(result.chunk): position for position, result in enumerate(by_words)}
-        results = []
+        first: list[Result] = []
+        rest: list[Result] = []
         for position in best:
             chunks = self._groups[position].chunks
-            for chunk in sorted(chunks, key=lambda chunk: rank.get(id(chunk), len(rank))):
-                results.append(Result(chunk, scores[position], ()))
-            if len(results) >= limit:
-                break
-        return results[:limit]
+            ordered = sorted(chunks, key=lambda chunk: rank.get(id(chunk), len(rank)))
+            results = [Result(chunk, scores[position], ()) for chunk in ordered]
+            first += results[:PIECES_PER_GROUP]
+            rest += results[PIECES_PER_GROUP:]
+        return (first + rest)[:limit]
 
 
 class HybridIndex:
     """Both searches vote on the order, and meaning counts more.
 
     Their scores can't be compared, so only the position in each list is used. This is called
-    weighted reciprocal rank fusion.
+    weighted reciprocal rank fusion. Code that the question names comes before everything else.
     """
 
     def __init__(
@@ -85,8 +93,16 @@ class HybridIndex:
                 key = id(result.chunk)
                 scores[key] += votes / (RANK_SMOOTHING + rank)
                 found.setdefault(key, result)
-        best = sorted(scores, key=lambda key: -scores[key])[:limit]
+        names = {name.lower() for name in _CODE_NAME.findall(question)}
+        best = sorted(
+            scores, key=lambda key: (not _is_named(found[key].chunk, names), -scores[key])
+        )[:limit]
         return [Result(found[key].chunk, scores[key], found[key].matched) for key in best]
+
+
+def _is_named(chunk: Chunk, names: set[str]) -> bool:
+    name = chunk.name.lower()
+    return bool(name) and any(name == wanted or name.endswith(f".{wanted}") for wanted in names)
 
 
 def _unit(vector: Vector) -> Vector:

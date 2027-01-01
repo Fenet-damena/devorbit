@@ -94,6 +94,9 @@ CACHES = {
 # With 0, all visitors who come through the website share the per-address limits.
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
 
+# Turns on search by meaning. Without it, search uses words only.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
 # Set before the first migration. Changing the user model later is very hard.
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [

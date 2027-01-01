@@ -9,7 +9,7 @@ import { useSlow, WAKING_UP } from "@/lib/use-slow";
 
 const CHECK_EVERY = 2500;
 
-export function Projects({ initial }: { initial: Repository[] }) {
+export function Projects({ initial, usesAi }: { initial: Repository[]; usesAi: boolean }) {
   const [projects, setProjects] = useState(initial);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -96,9 +96,15 @@ export function Projects({ initial }: { initial: Repository[] }) {
           spellCheck={false}
           inputMode="url"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "link-error" : "link-note"}
+          aria-describedby={error ? "link-error" : usesAi ? "link-note link-privacy" : "link-note"}
           className="mt-4 block h-12 w-full border-2 border-ink bg-white px-3.5 text-lg aria-invalid:border-fail"
         />
+        {usesAi && (
+          <p id="link-privacy" className="mt-3 text-quiet">
+            DevOrbit sends the code to Google&apos;s AI, and Google may use it. That&apos;s why only
+            public projects work.
+          </p>
+        )}
         <p id="link-error" role="alert" className="mt-2 font-semibold text-fail empty:hidden">
           {error}
         </p>

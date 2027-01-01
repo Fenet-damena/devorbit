@@ -6,11 +6,11 @@ import { ApiError, post } from "@/lib/api";
 import type { SearchResult } from "@/lib/types";
 import { useSlow, WAKING_UP } from "@/lib/use-slow";
 
-type Answer = { question: string; results: SearchResult[] };
+type Answer = { question: string; results: SearchResult[]; by_meaning: boolean };
 
 const KIND = { module: "Top of the file", class: "Class", function: "Function", method: "Method" };
 
-export function CodeSearch({ projectId }: { projectId: number }) {
+export function CodeSearch({ projectId, byMeaning }: { projectId: number; byMeaning: boolean }) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState("");
   const [searching, setSearching] = useState(false);
@@ -24,8 +24,8 @@ export function CodeSearch({ projectId }: { projectId: number }) {
     setError("");
     try {
       const path = `repositories/${projectId}/search`;
-      const { results } = await post<{ results: SearchResult[] }>(path, { question });
-      setAnswer({ question, results });
+      const found = await post<Omit<Answer, "question">>(path, { question });
+      setAnswer({ question, ...found });
     } catch (caught) {
       setError((caught as ApiError).message);
     } finally {
@@ -40,7 +40,9 @@ export function CodeSearch({ projectId }: { projectId: number }) {
           What are you looking for?
         </label>
         <p id="question-note" className="mt-1 text-quiet">
-          Use words that may be in the code, or the name of a function.
+          {byMeaning
+            ? "Describe the problem in your own words, or name a function. Your question goes to Google's AI, so leave out private details."
+            : "Use words that may be in the code, or the name of a function."}
         </p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           <input
@@ -70,6 +72,12 @@ export function CodeSearch({ projectId }: { projectId: number }) {
               : `Nothing matches “${answer.question}”. Try other words, or part of a function name.`)}
       </p>
 
+      {byMeaning && answer && !answer.by_meaning && !searching && (
+        <p className="mt-2 text-quiet">
+          The AI is busy or today&apos;s limit is used up, so this search only compared words.
+        </p>
+      )}
+
       {answer && answer.results.length > 0 && (
         <ol className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6">
           {answer.results.map((result) => (
@@ -98,7 +106,9 @@ function ResultItem({ result }: { result: SearchResult }) {
             <span className="sr-only"> (opens GitHub in a new tab)</span>
           </a>
         </p>
-        <p className="text-quiet">Matched: {result.matched.join(", ")}</p>
+        {result.matched.length > 0 && (
+          <p className="text-quiet">Words that match: {result.matched.join(", ")}</p>
+        )}
       </div>
       <pre
         tabIndex={0}

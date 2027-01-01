@@ -10,15 +10,13 @@ import urllib.request
 from collections.abc import Callable, Iterator, Sequence
 from typing import Protocol
 
-from .chunks import Chunk
-
 Vector = list[float]
 
 
 class Embedder(Protocol):
     name: str  # Vectors from different names must never be compared.
 
-    def embed_chunks(self, chunks: Sequence[Chunk]) -> list[Vector]: ...
+    def embed_code(self, texts: Sequence[str]) -> list[Vector]: ...
 
     def embed_question(self, question: str) -> Vector: ...
 
@@ -56,8 +54,7 @@ class GeminiEmbedder:
         self._sleep = sleep
         self.name = f"{self.MODEL}:{dimensions}"
 
-    def embed_chunks(self, chunks: Sequence[Chunk]) -> list[Vector]:
-        texts = [f"title: {_title(chunk)} | text: {chunk.text}" for chunk in chunks]
+    def embed_code(self, texts: Sequence[str]) -> list[Vector]:
         return [vector for batch in self._batches(texts) for vector in self._embed(batch)]
 
     def embed_question(self, question: str) -> Vector:
@@ -123,7 +120,3 @@ class GeminiEmbedder:
             except (OSError, json.JSONDecodeError):
                 problem = "no usable answer"
         raise EmbeddingError(f"Gave up after {self.ATTEMPTS} attempts: {problem}.")
-
-
-def _title(chunk: Chunk) -> str:
-    return f"{chunk.path} {chunk.name}".strip()

@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from .embeddings import Embedder, EmbeddingError, Vector
+from .groups import Group
 from .index import CodeIndex, Result
 
 logger = logging.getLogger(__name__)
@@ -19,11 +20,19 @@ RANK_SMOOTHING = 60
 class MeaningIndex:
     """Finds chunks whose meaning is close to the question, even when no word matches."""
 
-    def __init__(self, index: CodeIndex, embedder: Embedder, vectors: Sequence[Vector]):
-        if len(vectors) != len(index.chunks):
-            raise ValueError("Every chunk needs exactly one vector.")
-        self.chunks = index.chunks
+    def __init__(
+        self,
+        by_words: CodeIndex,
+        embedder: Embedder,
+        groups: Sequence[Group],
+        vectors: Sequence[Vector],
+    ):
+        if len(vectors) != len(groups):
+            raise ValueError("Every group needs exactly one vector.")
+        self.chunks = by_words.chunks
+        self._by_words = by_words
         self._embedder = embedder
+        self._groups = groups
         self._vectors = [_unit(vector) for vector in vectors]
 
     def search(self, question: str, limit: int = 10) -> list[Result]:
@@ -31,8 +40,19 @@ class MeaningIndex:
             return []
         wanted = _unit(self._embedder.embed_question(question))
         scores = [math.sumprod(wanted, vector) for vector in self._vectors]
-        best = sorted(range(len(scores)), key=lambda p: (-scores[p], p))[:limit]
-        return [Result(self.chunks[p], scores[p], ()) for p in best]
+        best = sorted(range(len(scores)), key=lambda p: (-scores[p], p))
+
+        # Meaning picks the group. Inside it, matching words decide which piece comes first.
+        by_words = self._by_words.search(question, len(self.chunks))
+        rank = {id(result.chunk): position for position, result in enumerate(by_words)}
+        results = []
+        for position in best:
+            chunks = self._groups[position].chunks
+            for chunk in sorted(chunks, key=lambda chunk: rank.get(id(chunk), len(rank))):
+                results.append(Result(chunk, scores[position], ()))
+            if len(results) >= limit:
+                break
+        return results[:limit]
 
 
 class HybridIndex:
